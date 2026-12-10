@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: localhost:3306
--- Generation Time: Oct 06, 2026 at 01:02 AM
+-- Generation Time: Oct 21, 2026 at 02:11 AM
 -- Server version: 8.0.30
 -- PHP Version: 8.1.10
 
@@ -29,20 +29,22 @@ SET time_zone = "+00:00";
 
 CREATE TABLE `detailpemilihan` (
   `iddetailpemilihan` int NOT NULL,
-  `idpemilihan` int NOT NULL
+  `idpemilihan` int NOT NULL,
+  `idkandidat` int DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 --
 -- Dumping data for table `detailpemilihan`
 --
 
-INSERT INTO `detailpemilihan` (`iddetailpemilihan`, `idpemilihan`) VALUES
-(1, 7),
-(2, 8),
-(3, 9),
-(4, 10),
-(5, 11),
-(6, 12);
+INSERT INTO `detailpemilihan` (`iddetailpemilihan`, `idpemilihan`, `idkandidat`) VALUES
+(1, 7, NULL),
+(2, 8, NULL),
+(3, 9, NULL),
+(4, 10, NULL),
+(5, 11, NULL),
+(6, 12, NULL),
+(7, 13, NULL);
 
 -- --------------------------------------------------------
 
@@ -62,8 +64,8 @@ CREATE TABLE `guru` (
 --
 
 INSERT INTO `guru` (`idguru`, `namaguru`, `nip`, `statuspemilih`) VALUES
-(1, 'Rizky Pratama', 'nipguru', 'sudah'),
-(2, 'Shifa Aulia', 'nipguru', 'belum');
+(1, 'Rizky Pratama', '198705152010011001', 'belum'),
+(2, 'Shifa Aulia', '198705152010011001', 'belum');
 
 -- --------------------------------------------------------
 
@@ -86,10 +88,12 @@ CREATE TABLE `kandidat` (
 --
 
 INSERT INTO `kandidat` (`idkandidat`, `idkategori`, `nomorurut`, `nama`, `visi`, `misi`, `foto`) VALUES
-(1, 1, 1, 'Nurul Aini', 'Visi kandidat ketua 1', 'Misi kandidat ketua 1', 'nurul1.jpg'),
-(2, 1, 2, 'Siti Aulia', 'Visi kandidat ketua 2', 'Misi kandidat ketua 2', 'siti2.jpg'),
-(3, 2, 1, 'Rizky Pratama', 'Visi kandidat wakil 1', 'Misi kandidat wakil 1', 'rizky3.jpg'),
-(4, 2, 2, 'Shifa Aulia', 'Visi kandidat wakil 2', 'Misi kandidat wakil 2', 'shifa4.jpg');
+(1, 1, 1, 'ridho salman ', 'visi :  Menjadikan OSIS SMK sebagai pelopor utama dalam mencetak generasi siswa yang kompeten, berkarakter profesional, dan siap bersaing di dunia industri global.\r\n', 'misi : 1. Membangun kerja sama dengan alumni dan pihak luar untuk mengadakan program pelatihan kerja (soft skill dan hard skill).\r\n   2. Mendorong peningkatan prestasi siswa dalam Lomba Kompetensi Siswa (LKS) serta ajang bakat lainnya di tingkat nasional.\r\n   3. Memimpin organisasi secara transparan, adil, dan mengutamakan musyawarah dalam setiap pengambilan keputusan.', 'ridho1.jpg'),
+(2, 1, 2, 'habibi', 'visi : Mewujudkan OSIS SMK yang inklusif, berbasis teknologi informasi, dan mandiri secara ekonomi melalui pengembangan jiwa kewirausahaan siswa.', 'misi : 1. Menggagas digitalisasi program kerja OSIS untuk mempermudah penyaluran aspirasi dan publikasi karya siswa.\r\n   2. Mengoptimalkan potensi unit produksi sekolah sebagai sarana belajar bisnis nyata bagi seluruh jurusan.\r\n   3. Menjadi role model dalam penerapan literasi digital yang bijak dan produktif di lingkungan sekolah.', 'habibi6.jpg'),
+(3, 1, 3, 'kayla', 'visi : Menjadikan OSIS SMK sebagai pusat pembentukan karakter siswa yang berakhlak mulia, disiplin tinggi, dan berwawasan lingkungan berdasarkan nilai Pancasila.', 'misi : 1. Mengintegrasikan nilai-nilai keagamaan dan toleransi dalam setiap kegiatan besar yang diselenggarakan sekolah.\r\n   2. Menegakkan budaya disiplin positif dan etos kerja tinggi di kalangan pengurus OSIS agar menjadi teladan bagi siswa lain.\r\n   3. Menggalakkan gerakan sekolah hijau (green campus) yang berkolaborasi dengan program kebersihan lingkungan.\r\n', 'kayla2.jpg'),
+(4, 2, 1, 'amanda', 'visi : Mewujudkan internal OSIS yang solid, responsif, dan mampu menyatukan seluruh kompetensi keahlian (jurusan) tanpa ada kesenjangan.', 'misi : 1. Memastikan perwakilan dari setiap jurusan terlibat aktif dan mendapat porsi yang adil dalam kepanitiaan acara sekolah.\r\n   2. Mengawasi dan mengevaluasi jalannya program kerja bidang agar tetap berjalan sesuai jadwal yang ditentukan Ketua.\r\n   3. Menciptakan ruang komunikasi yang santai namun solutif untuk menyelesaikan konflik internal pengurus.\r\n', 'amanda3.jpg'),
+(5, 2, 2, 'juwanda', 'visi :  Menjadikan OSIS sebagai sahabat siswa yang mendengarkan, mengayomi, dan cepat tanggap terhadap segala keluhan demi kenyamanan belajar.', 'misi : 1. Menyediakan sistem kotak saran digital dan forum bulanan untuk menampung ide serta kritik dari seluruh siswa.\r\n   2. Menjembatani komunikasi yang harmonis dan efektif antara siswa, pengurus organisasi, dan pihak guru/sekolah.\r\n   3. Mendukung penuh kegiatan ekstrakurikuler agar sarana dan prasarana hobi siswa terpenuhi dengan baik.\r\n', 'juwanda4.jpg'),
+(6, 2, 3, 'azkia', 'visi : Mewujudkan OSIS yang cekatan, kreatif dalam mengeksekusi program, serta aktif menjalin kolaborasi antar-organisasi di sekolah (Pramuka, PMR, Rohis, dll).', 'misi : 1. Mengemas kegiatan tahunan sekolah dengan konsep yang lebih segar, seru, dan relevan dengan tren anak muda saat ini.\r\n   2. Membangun proyek kolaborasi lintas organisasi (Event Gabungan) demi menghemat anggaran dan mempererat kebersamaan.\r\n   3. Mengelola administrasi dan keuangan organisasi secara rapi, hemat, dan dapat dipertanggungjawabkan kapan saj', 'azkia5.jpg');
 
 -- --------------------------------------------------------
 
@@ -118,10 +122,10 @@ INSERT INTO `kategori` (`idkategori`, `namakategori`) VALUES
 
 CREATE TABLE `pemilihan` (
   `idpemilihan` int NOT NULL,
-  `iduser` int NOT NULL,
+  `iduser` int DEFAULT NULL,
   `idsiswa` int DEFAULT NULL,
   `idguru` int DEFAULT NULL,
-  `idkandidat` int NOT NULL,
+  `idkandidat` int DEFAULT NULL,
   `tanggalpemilihan` datetime NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
@@ -135,7 +139,8 @@ INSERT INTO `pemilihan` (`idpemilihan`, `iduser`, `idsiswa`, `idguru`, `idkandid
 (9, 2, 2, NULL, 1, '2026-09-23 20:05:00'),
 (10, 2, 2, NULL, 2, '2026-09-23 20:05:00'),
 (11, 3, NULL, 1, 1, '2026-09-23 20:10:00'),
-(12, 3, NULL, 1, 2, '2026-09-23 20:10:00');
+(12, 3, NULL, 1, 2, '2026-09-23 20:10:00'),
+(13, 1, 1, NULL, 1, '2026-10-12 05:22:53');
 
 -- --------------------------------------------------------
 
@@ -156,7 +161,7 @@ CREATE TABLE `siswa` (
 --
 
 INSERT INTO `siswa` (`idsiswa`, `namasiswa`, `nisn`, `kelas`, `statuspemilih`) VALUES
-(1, 'Nurul Aini', '12345678901234', 'XI RPL 2', 'sudah'),
+(1, 'nurul aini', '12345678901234', 'XI RPL 2', 'belum'),
 (2, 'Siti Aulia', '12345678901235', 'XI RPL 2', 'belum');
 
 -- --------------------------------------------------------
@@ -181,10 +186,10 @@ CREATE TABLE `user` (
 --
 
 INSERT INTO `user` (`iduser`, `namauser`, `username`, `password`, `role`, `alamat`, `nohp`, `foto`) VALUES
-(1, 'Nurul Aini', 'nurulaini1', '123', 'admin', 'Karang Baru', '082398182739', 'nurul1.jpg'),
-(2, 'Siti Aulia', 'sitiaulia2', '123', 'petugas', 'Karang Baru', '082398182739', 'siti2.jpg'),
-(3, 'Rizky Pratama', 'rizkypratama3', '123', 'petugas', 'Karang Baru', '082398182739', 'rizky3.jpg'),
-(4, 'Shifa Aulia', 'shifaaulia4', '123', 'petugas', 'Karang Baru', '082398182739', 'shifa4.jpg');
+(1, 'maya mustika', 'mayamustika1', '123', 'admin', 'Karang Baru', '082398182739', 'mayamustika1.jpg'),
+(2, 'nur sri dewi', 'nursridewi2', '123', 'admin', 'Karang Baru', '082398182739', 'dewi2.jpg'),
+(3, 'nurul aini', 'nurulaini3', '123', 'admin', 'Karang Baru', '082398182739', 'nurulaini3.jpg'),
+(4, 'ridho salamn', 'ridhosalman4', '123', 'petugas', 'Karang Baru', '082398182739', 'ridhosalman4.jpg');
 
 --
 -- Indexes for dumped tables
@@ -195,7 +200,8 @@ INSERT INTO `user` (`iduser`, `namauser`, `username`, `password`, `role`, `alama
 --
 ALTER TABLE `detailpemilihan`
   ADD PRIMARY KEY (`iddetailpemilihan`),
-  ADD KEY `idpemilihan` (`idpemilihan`);
+  ADD KEY `idpemilihan` (`idpemilihan`),
+  ADD KEY `fk_detailpemilihan_kandidat` (`idkandidat`);
 
 --
 -- Indexes for table `guru`
@@ -246,7 +252,7 @@ ALTER TABLE `user`
 -- AUTO_INCREMENT for table `detailpemilihan`
 --
 ALTER TABLE `detailpemilihan`
-  MODIFY `iddetailpemilihan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
+  MODIFY `iddetailpemilihan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
 
 --
 -- AUTO_INCREMENT for table `guru`
@@ -258,7 +264,7 @@ ALTER TABLE `guru`
 -- AUTO_INCREMENT for table `kandidat`
 --
 ALTER TABLE `kandidat`
-  MODIFY `idkandidat` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `idkandidat` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `kategori`
@@ -270,7 +276,7 @@ ALTER TABLE `kategori`
 -- AUTO_INCREMENT for table `pemilihan`
 --
 ALTER TABLE `pemilihan`
-  MODIFY `idpemilihan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `idpemilihan` int NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `siswa`
@@ -292,6 +298,7 @@ ALTER TABLE `user`
 -- Constraints for table `detailpemilihan`
 --
 ALTER TABLE `detailpemilihan`
+  ADD CONSTRAINT `fk_detailpemilihan_kandidat` FOREIGN KEY (`idkandidat`) REFERENCES `kandidat` (`idkandidat`),
   ADD CONSTRAINT `idpemilihan` FOREIGN KEY (`idpemilihan`) REFERENCES `pemilihan` (`idpemilihan`);
 
 --

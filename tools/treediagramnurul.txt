@@ -5,15 +5,28 @@ apkpemilihanosisnurul/
 ├── assets/
 │   ├── js/
 │   ├── css/
+      ├── alt/
+         ├── adminlte.css
+         ├── adminlte.css.map
+         ├── adminlte.min.css
+         ├── adminlte.min.css.map
 │   ├── plugins/
 │   └── images/
 │       ├── slider/
 │       ├── kandidat/
+│         ├── ridho1.jpg
+│         ├── kayla2.jpg
+│         ├── amanda3.jpg
+│         ├── juwanda4.jpg
+│         ├── azkia5.jpg
+│         ├── habibi6.jpg
 │       └── user/
 │  
 ├── views/
 │   │
 │   ├── component/ 
+      ├── header.php     
+│   │   └── footerjs.php   
 │   │   ├── tamu/
 │   │   │   ├── navbar.php    =>  pakai navbar yang ada menu loginuser dan loginuser
 │   │   │   └── footer.php
@@ -23,13 +36,13 @@ apkpemilihanosisnurul/
 │   │   │   ├── sidebarpetugas.php     => tidak boleh ada menu user, bahkan tidak boleh diakses langsung dengan mengetik di url
 │   │   │   └── footer.php
 │   │   └── siswa/
-│   │       ├── navbar.php     =>  pakai navbar yang ada foto, role, namapelanggan, menu logoutnya
-│   │       ├── sidebar.php
-│   │       └── footer.php
+│   │   │    ├── navbar.php     =>  pakai navbar yang ada foto, role, namapelanggan, menu logoutnya
+│   │   │    ├── sidebar.php
+│   │   │    └── footer.php
 │   │   └── guru/
 │   │       ├── navbar.php     =>  pakai navbar yang ada foto, role, namapelanggan, menu logoutnya
 │   │       ├── sidebar.php
-│   │       └── footer.php
+│   │            
 │   │
 │   ├── user/   ← (ADMIN & PETUGAS)
 │   │   ├── dashboard/
@@ -65,6 +78,9 @@ apkpemilihanosisnurul/
 │   │   │   ├── create.php
 │   │   │   ├── edit.php
 │   │   │   └── show.php
+        ├── hasilpemilihan/
+        │   ├── hasilpemilihan.php
+
 │   │   └── detailpemilihan/
 │   │       ├── index.php
 │   │       ├── create.php
@@ -89,17 +105,21 @@ apkpemilihanosisnurul/
 │   │   ├── kandidat.php (Menampilkan seluruh daftar kandidat yang mengikuti pemilihan OSIS. Data kandidat diambil dari tabel kandidat)
 │   │   ├── detailkandidat.php (Menampilkan informasi lengkap mengenai kandidat yang dipilih)
 │   │   ├── kategori.php (halaman yang ada di navbar menu daftar kategori berisi seluruh kategori yang bisa menampilkan konten sesuai kategori yang diklik)
-│   │   ├── detilkategori.php (Menampilkan detail kategori yang dipilih, beserta kandidat yang termasuk dalam kategori tersebut.)
+│   │   ├── detailkategori.php (Menampilkan detail kategori yang dipilih, beserta kandidat yang termasuk dalam kategori tersebut.)
 │   │   ├── tentang.php (halaman yang muncul ketika klik navbar menu tentang)
 │   │   └── kontak.php (halaman yang muncul ketika klik navbar menu kontak)
+│   │   └── pengumuman.php ()
 │   │   
 │   │
 │   ├── auth/   
 │   │   ├── loginuser.php
-│   │   ├── loginsiswa.php
-│   │   ├── loginguru.php
+│   │   ├── loginpemilih/
+│   │        ├── loginsiswa.php
+│   │        ├── loginguru.php
+│   │   ├── registersiswa.php
+│   │   ├── registerguru.php
 │   │   └── logout.php     
-│   │
+│   │     
 │   └── errors/   ← (GLOBAL ERROR HANDLER)
 │       ├── 404.php
 │       ├── 403.php
@@ -108,11 +128,121 @@ apkpemilihanosisnurul/
 └── proses/
    ├── koneksi.php
    ├── session.php
-   ├── prosesuser.php
+   ├── helper.php
    ├── prosessiswa.php
+   ├── prosesuser.php
+   ├── prosesregistersiswa.php
+   ├── prosesregisterguru.php
+   ├── prosesloginuser.php
+   ├── prosesloginsiswa.php
+   ├── prosesloginguru.php
    ├── prosesguru.php
    ├── proseskandidat.php
+   ├── prosesvisimisi.php
    ├── proseskategori.php
    ├── prosespemilihan.php
-   └── prosesdetailpemilihan.php
+   ├── prosesdetailpemilihan.php
+   └── proseslogout.php
+
+
+mysql> use pemilihanosisnurul;
+Database changed
+mysql> show tables;
++------------------------------+
+| Tables_in_pemilihanosisnurul |
++------------------------------+
+| detailpemilihan              |
+| guru                         |
+| kandidat                     |
+| kategori                     |
+| pemilihan                    |
+| siswa                        |
+| user                         |
++------------------------------+
+7 rows in set (0.06 sec)
+
+mysql> desc user;
++----------+-------------------------+------+-----+---------+----------------+
+| Field    | Type                    | Null | Key | Default | Extra          |
++----------+-------------------------+------+-----+---------+----------------+
+| iduser   | int                     | NO   | PRI | NULL    | auto_increment |
+| namauser | varchar(50)             | NO   |     | NULL    |                |
+| username | varchar(50)             | NO   |     | NULL    |                |
+| password | varchar(255)            | NO   |     | NULL    |                |
+| role     | enum('admin','petugas') | NO   |     | NULL    |                |
+| alamat   | varchar(100)            | NO   |     | NULL    |                |
+| nohp     | char(15)                | NO   |     | NULL    |                |
+| foto     | varchar(50)             | NO   |     | NULL    |                |
++----------+-------------------------+------+-----+---------+----------------+
+8 rows in set (0.02 sec)
+
+mysql> desc kategori;
++--------------+-------------+------+-----+---------+----------------+
+| Field        | Type        | Null | Key | Default | Extra          |
++--------------+-------------+------+-----+---------+----------------+
+| idkategori   | int         | NO   | PRI | NULL    | auto_increment |
+| namakategori | varchar(50) | NO   |     | NULL    |                |
++--------------+-------------+------+-----+---------+----------------+
+2 rows in set (0.01 sec)
+
+mysql> desc siswa;
++---------------+-------------+------+-----+---------+----------------+
+| Field         | Type        | Null | Key | Default | Extra          |
++---------------+-------------+------+-----+---------+----------------+
+| idsiswa       | int         | NO   | PRI | NULL    | auto_increment |
+| namasiswa     | varchar(50) | NO   |     | NULL    |                |
+| nisn          | varchar(14) | NO   |     | NULL    |                |
+| kelas         | varchar(30) | NO   |     | NULL    |                |
+| statuspemilih | varchar(10) | NO   |     | NULL    |                |
++---------------+-------------+------+-----+---------+----------------+
+5 rows in set (0.01 sec)
+
+mysql> desc guru;
++---------------+-------------+------+-----+---------+----------------+
+| Field         | Type        | Null | Key | Default | Extra          |
++---------------+-------------+------+-----+---------+----------------+
+| idguru        | int         | NO   | PRI | NULL    | auto_increment |
+| namaguru      | varchar(50) | NO   |     | NULL    |                |
+| nip           | varchar(30) | NO   |     | NULL    |                |
+| statuspemilih | varchar(10) | NO   |     | NULL    |                |
++---------------+-------------+------+-----+---------+----------------+
+4 rows in set (0.00 sec)
+
+mysql> desc kandidat;
++------------+--------------+------+-----+---------+----------------+
+| Field      | Type         | Null | Key | Default | Extra          |
++------------+--------------+------+-----+---------+----------------+
+| idkandidat | int          | NO   | PRI | NULL    | auto_increment |
+| idkategori | int          | NO   | MUL | NULL    |                |
+| nomorurut  | int          | NO   |     | NULL    |                |
+| nama       | varchar(50)  | NO   |     | NULL    |                |
+| visi       | varchar(500) | NO   |     | NULL    |                |
+| misi       | varchar(500) | NO   |     | NULL    |                |
+| foto       | varchar(50)  | NO   |     | NULL    |                |
++------------+--------------+------+-----+---------+----------------+
+7 rows in set (0.01 sec)
+
+mysql> desc pemilihan;
++------------------+----------+------+-----+---------+----------------+
+| Field            | Type     | Null | Key | Default | Extra          |
++------------------+----------+------+-----+---------+----------------+
+| idpemilihan      | int      | NO   | PRI | NULL    | auto_increment |
+| iduser           | int      | NO   | MUL | NULL    |                |
+| idsiswa          | int      | YES  | MUL | NULL    |                |
+| idguru           | int      | YES  | MUL | NULL    |                |
+| idkandidat       | int      | NO   | MUL | NULL    |                |
+| tanggalpemilihan | datetime | NO   |     | NULL    |                |
++------------------+----------+------+-----+---------+----------------+
+6 rows in set (0.00 sec)
+
+mysql> desc detailpemilihan;
++-------------------+------+------+-----+---------+----------------+
+| Field             | Type | Null | Key | Default | Extra          |
++-------------------+------+------+-----+---------+----------------+
+| iddetailpemilihan | int  | NO   | PRI | NULL    | auto_increment |
+| idpemilihan       | int  | NO   | MUL | NULL    |                |
++-------------------+------+------+-----+---------+----------------+
+2 rows in set (0.01 sec)
+
+mysql>
    

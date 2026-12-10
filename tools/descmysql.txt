@@ -1,0 +1,100 @@
+mysql> use pemilihanosisnurul;
+Database changed
+mysql> show tables;
++------------------------------+
+| Tables_in_pemilihanosisnurul |
++------------------------------+
+| detailpemilihan              |
+| guru                         |
+| kandidat                     |
+| kategori                     |
+| pemilihan                    |
+| siswa                        |
+| user                         |
++------------------------------+
+7 rows in set (0.06 sec)
+
+mysql> desc user;
++----------+-------------------------+------+-----+---------+----------------+
+| Field    | Type                    | Null | Key | Default | Extra          |
++----------+-------------------------+------+-----+---------+----------------+
+| iduser   | int                     | NO   | PRI | NULL    | auto_increment |
+| namauser | varchar(50)             | NO   |     | NULL    |                |
+| username | varchar(50)             | NO   |     | NULL    |                |
+| password | varchar(255)            | NO   |     | NULL    |                |
+| role     | enum('admin','petugas') | NO   |     | NULL    |                |
+| alamat   | varchar(100)            | NO   |     | NULL    |                |
+| nohp     | char(15)                | NO   |     | NULL    |                |
+| foto     | varchar(50)             | NO   |     | NULL    |                |
++----------+-------------------------+------+-----+---------+----------------+
+8 rows in set (0.02 sec)
+
+mysql> desc kategori;
++--------------+-------------+------+-----+---------+----------------+
+| Field        | Type        | Null | Key | Default | Extra          |
++--------------+-------------+------+-----+---------+----------------+
+| idkategori   | int         | NO   | PRI | NULL    | auto_increment |
+| namakategori | varchar(50) | NO   |     | NULL    |                |
++--------------+-------------+------+-----+---------+----------------+
+2 rows in set (0.01 sec)
+
+mysql> desc siswa;
++---------------+-------------+------+-----+---------+----------------+
+| Field         | Type        | Null | Key | Default | Extra          |
++---------------+-------------+------+-----+---------+----------------+
+| idsiswa       | int         | NO   | PRI | NULL    | auto_increment |
+| namasiswa     | varchar(50) | NO   |     | NULL    |                |
+| nisn          | varchar(14) | NO   |     | NULL    |                |
+| kelas         | varchar(30) | NO   |     | NULL    |                |
+| statuspemilih | varchar(10) | NO   |     | NULL    |                |
++---------------+-------------+------+-----+---------+----------------+
+5 rows in set (0.01 sec)
+
+mysql> desc guru;
++---------------+-------------+------+-----+---------+----------------+
+| Field         | Type        | Null | Key | Default | Extra          |
++---------------+-------------+------+-----+---------+----------------+
+| idguru        | int         | NO   | PRI | NULL    | auto_increment |
+| namaguru      | varchar(50) | NO   |     | NULL    |                |
+| nip           | varchar(30) | NO   |     | NULL    |                |
+| statuspemilih | varchar(10) | NO   |     | NULL    |                |
++---------------+-------------+------+-----+---------+----------------+
+4 rows in set (0.00 sec)
+
+mysql> desc kandidat;
++------------+--------------+------+-----+---------+----------------+
+| Field      | Type         | Null | Key | Default | Extra          |
++------------+--------------+------+-----+---------+----------------+
+| idkandidat | int          | NO   | PRI | NULL    | auto_increment |
+| idkategori | int          | NO   | MUL | NULL    |                |
+| nomorurut  | int          | NO   |     | NULL    |                |
+| nama       | varchar(50)  | NO   |     | NULL    |                |
+| visi       | varchar(500) | NO   |     | NULL    |                |
+| misi       | varchar(500) | NO   |     | NULL    |                |
+| foto       | varchar(50)  | NO   |     | NULL    |                |
++------------+--------------+------+-----+---------+----------------+
+7 rows in set (0.01 sec)
+
+mysql> desc pemilihan;
++------------------+----------+------+-----+---------+----------------+
+| Field            | Type     | Null | Key | Default | Extra          |
++------------------+----------+------+-----+---------+----------------+
+| idpemilihan      | int      | NO   | PRI | NULL    | auto_increment |
+| iduser           | int      | NO   | MUL | NULL    |                |
+| idsiswa          | int      | YES  | MUL | NULL    |                |
+| idguru           | int      | YES  | MUL | NULL    |                |
+| idkandidat       | int      | NO   | MUL | NULL    |                |
+| tanggalpemilihan | datetime | NO   |     | NULL    |                |
++------------------+----------+------+-----+---------+----------------+
+6 rows in set (0.00 sec)
+
+mysql> desc detailpemilihan;
++-------------------+------+------+-----+---------+----------------+
+| Field             | Type | Null | Key | Default | Extra          |
++-------------------+------+------+-----+---------+----------------+
+| iddetailpemilihan | int  | NO   | PRI | NULL    | auto_increment |
+| idpemilihan       | int  | NO   | MUL | NULL    |                |
++-------------------+------+------+-----+---------+----------------+
+2 rows in set (0.01 sec)
+
+mysql>

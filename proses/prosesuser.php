@@ -1,78 +1,445 @@
-<?php
-session_start();
-function baca($f){ return file_exists($f) ? (json_decode(file_get_contents($f),true) ?? []) : []; }
-function tulis($f,$d){ file_put_contents($f, json_encode($d, JSON_PRETTY_PRINT)); }
 
-$file = "../data/datauser.json";
-$folderFoto = "../assets/image/user/";
-if(!is_dir($folderFoto)) mkdir($folderFoto, 0777, true);
+<?php
+require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/session.php';
+require_once __DIR__ . '/helper.php';
+
+cekAdmin(true);
+
 $aksi = $_GET['aksi'] ?? '';
 
-if($aksi=='tambah'){
-  if(!isset($_POST['username']) || empty(trim($_POST['username']))) die("<script>alert('Username wajib');history.back();</script>");
-  $data = baca($file);
-  $idBaru = empty($data) ? 1 : max(array_column($data,'id'))+1;
+/*
+|--------------------------------------------------------------------------
+| REDIRECT
+|--------------------------------------------------------------------------
+*/
+function redirectUser($halaman, $pesan, $iduser = null)
+{
+    $url = '../index.php?halaman=' . urlencode($halaman);
 
-  $namaFoto='default.png';
-  if(isset($_FILES['foto']) && $_FILES['foto']['error']==0){
-    $ext=strtolower(pathinfo($_FILES['foto']['name'],PATHINFO_EXTENSION));
-    if(in_array($ext,['jpg','jpeg','png','webp','gif'])){
-      $namaFoto="user_".$idBaru."_".time().".".$ext;
-      move_uploaded_file($_FILES['foto']['tmp_name'],$folderFoto.$namaFoto);
+    if ($iduser !== null && (int)$iduser > 0) {
+        $url .= '&id=' . (int)$iduser;
     }
-  }
 
-  $baru=[
-    'id'=>$idBaru,
-    'username'=>trim($_POST['username']),
-    'password'=>trim($_POST['password']),
-    'nama'=>trim($_POST['nama']),
-    'role'=>$_POST['role'] ?? 'user',
-    'email'=>trim($_POST['email'] ?? ''), // opsional, biar tidak error
-    'foto'=>$namaFoto,
-    'tanggal_buat'=>date('Y-m-d H:i:s')
-  ];
-  $data[]=$baru; tulis($file,$data);
-  header("Location: ../index.php?halaman=user");
-  exit;
+    $url .= '&pesan=' . urlencode($pesan);
+
+    header('Location: ' . $url);
+    exit;
 }
 
-if($aksi=='edit'){
-  $data=baca($file);
-  foreach($data as &$row){
-    if($row['id']==$_POST['id']){
-      if(isset($_FILES['foto']) && $_FILES['foto']['error']==0){
-        $ext=strtolower(pathinfo($_FILES['foto']['name'],PATHINFO_EXTENSION));
-        if(in_array($ext,['jpg','jpeg','png','webp','gif'])){
-          if(($row['foto'] ?? 'default.png')!='default.png' && file_exists($folderFoto.($row['foto'] ?? ''))) unlink($folderFoto.$row['foto']);
-          $namaFoto="user_".$row['id']."_".time().".".$ext;
-          move_uploaded_file($_FILES['foto']['tmp_name'],$folderFoto.$namaFoto);
-          $row['foto']=$namaFoto;
+/*
+|--------------------------------------------------------------------------
+| VALIDASI DAN UPLOAD FOTO
+|--------------------------------------------------------------------------
+*/
+function uploadFotoUser()
+{
+    if (
+        !isset($_FILES['foto']) ||
+        $_FILES['foto']['error'] === UPLOAD_ERR_NO_FILE
+    ) {
+        return null;
+    }
+
+    if ($_FILES['foto']['error'] !== UPLOAD_ERR_OK) {
+        throw new RuntimeException('Upload foto gagal.');
+    }
+
+    if ($_FILES['foto']['size'] > 2 * 1024 * 1024) {
+        throw new RuntimeException('Ukuran foto maksimal 2 MB.');
+    }
+
+    $tmpName = $_FILES['foto']['tmp_name'];
+    $info = @getimagesize($tmpName);
+
+    if ($info === false) {
+        throw new RuntimeException('File harus berupa gambar.');
+    }
+
+    $mime = $info['mime'] ?? '';
+
+    $ekstensiDiizinkan = [
+        'image/jpeg' => 'jpg',
+        'image/png'  => 'png',
+        'image/webp' => 'webp'
+    ];
+
+    if (!isset($ekstensiDiizinkan[$mime])) {
+        throw new RuntimeException('Format foto harus JPG, PNG, atau WEBP.');
+    }
+
+    $folder = dirname(__DIR__) . '/assets/images/user/';
+
+    if (!is_dir($folder) && !mkdir($folder, 0755, true)) {
+        throw new RuntimeException('Folder foto tidak tersedia.');
+    }
+
+    $namaFoto = bin2hex(random_bytes(16)) . '.' . $ekstensiDiizinkan[$mime];
+
+    if (!move_uploaded_file($tmpName, $folder . $namaFoto)) {
+        throw new RuntimeException('Foto gagal disimpan.');
+    }
+
+    return $namaFoto;
+}
+
+/*
+|--------------------------------------------------------------------------
+| TAMBAH USER
+|--------------------------------------------------------------------------
+*/
+if ($aksi === 'tambah') {
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        redirectUser('user', 'aksesditolak');
+    }
+
+    $namauser = trim($_POST['namauser'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+    $role = trim($_POST['role'] ?? '');
+    $alamat = trim($_POST['alamat'] ?? '');
+    $nohp = trim($_POST['nohp'] ?? '');
+
+    if (
+        $namauser === '' ||
+        $username === '' ||
+        $password === '' ||
+        $alamat === '' ||
+        $nohp === '' ||
+        !in_array($role, ['admin', 'petugas'], true)
+    ) {
+        redirectUser('createuser', 'data tidak lengkap');
+    }
+
+    if (
+        strlen($namauser) > 50 ||
+        strlen($username) > 50 ||
+        strlen($alamat) > 100 ||
+        strlen($nohp) > 15
+    ) {
+        redirectUser('createuser', 'data terlalu panjang');
+    }
+
+    if (strlen($password) < 8) {
+        redirectUser('createuser', 'password minimal 8 karakter');
+    }
+
+    $stmt = mysqli_prepare(
+        $koneksi,
+        'SELECT iduser FROM user WHERE username = ? LIMIT 1'
+    );
+
+    if (!$stmt) {
+        redirectUser('createuser', 'gagal');
+    }
+
+    mysqli_stmt_bind_param($stmt, 's', $username);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $sudahAda = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    if ($sudahAda) {
+        redirectUser('createuser', 'username sudah digunakan');
+    }
+
+    $foto = 'default.png';
+
+    try {
+        $fotoUpload = uploadFotoUser();
+
+        if ($fotoUpload !== null) {
+            $foto = $fotoUpload;
         }
-      }
-      $row['username']=trim($_POST['username']);
-      $row['password']=trim($_POST['password']);
-      $row['nama']=trim($_POST['nama']);
-      $row['role']=$_POST['role'] ?? $row['role'];
-      $row['email']=trim($_POST['email'] ?? ($row['email'] ?? ''));
-      break;
+    } catch (Throwable $e) {
+        redirectUser('createuser', $e->getMessage());
     }
-  }
-  tulis($file,$data);
-  header("Location: ../index.php?halaman=user");
-  exit;
+
+    $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+
+    $stmt = mysqli_prepare(
+        $koneksi,
+        'INSERT INTO user
+         (namauser, username, password, role, alamat, nohp, foto)
+         VALUES (?, ?, ?, ?, ?, ?, ?)'
+    );
+
+    if (!$stmt) {
+        redirectUser('createuser', 'gagal');
+    }
+
+    mysqli_stmt_bind_param(
+        $stmt,
+        'sssssss',
+        $namauser,
+        $username,
+        $passwordHash,
+        $role,
+        $alamat,
+        $nohp,
+        $foto
+    );
+
+    $berhasil = mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+
+    if ($berhasil) {
+        redirectUser('user', 'berhasil');
+    }
+
+    redirectUser('createuser', 'gagal');
 }
 
-if($aksi=='hapus'){
-  $id=$_GET['id']??0;
-  $data=baca($file);
-  foreach($data as $r){ 
-    $f = $r['foto'] ?? 'default.png';
-    if($r['id']==$id && $f!='default.png' && file_exists($folderFoto.$f)) unlink($folderFoto.$f); 
-  }
-  $data=array_values(array_filter($data, fn($r)=>$r['id']!=$id));
-  tulis($file,$data);
-  header("Location: ../index.php?halaman=user");
-  exit;
+/*
+|--------------------------------------------------------------------------
+| EDIT USER
+|--------------------------------------------------------------------------
+*/ elseif ($aksi === 'edit') {
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        redirectUser('user', 'aksesditolak');
+    }
+
+    $iduser = (int)($_POST['iduser'] ?? 0);
+    $namauser = trim($_POST['namauser'] ?? '');
+    $username = trim($_POST['username'] ?? '');
+    $password = trim($_POST['password'] ?? '');
+    $role = trim($_POST['role'] ?? '');
+    $alamat = trim($_POST['alamat'] ?? '');
+    $nohp = trim($_POST['nohp'] ?? '');
+
+    if (
+        $iduser <= 0 ||
+        $namauser === '' ||
+        $username === '' ||
+        $alamat === '' ||
+        $nohp === '' ||
+        !in_array($role, ['admin', 'petugas'], true)
+    ) {
+        redirectUser('edituser', 'data tidak valid', $iduser);
+    }
+
+    if (
+        strlen($namauser) > 50 ||
+        strlen($username) > 50 ||
+        strlen($alamat) > 100 ||
+        strlen($nohp) > 15
+    ) {
+        redirectUser('edituser', 'data terlalu panjang', $iduser);
+    }
+
+    if ($password !== '' && strlen($password) < 8) {
+        redirectUser('edituser', 'password minimal 8 karakter', $iduser);
+    }
+
+    // Periksa username agar tidak digunakan akun lain.
+    $stmt = mysqli_prepare(
+        $koneksi,
+        'SELECT iduser
+         FROM user
+         WHERE username = ? AND iduser <> ?
+         LIMIT 1'
+    );
+
+    if (!$stmt) {
+        redirectUser('edituser', 'gagal', $iduser);
+    }
+
+    mysqli_stmt_bind_param($stmt, 'si', $username, $iduser);
+    mysqli_stmt_execute($stmt);
+
+    $hasil = mysqli_stmt_get_result($stmt);
+    $duplikat = mysqli_fetch_assoc($hasil);
+
+    mysqli_stmt_close($stmt);
+
+    if ($duplikat) {
+        redirectUser('edituser', 'username sudah digunakan', $iduser);
+    }
+
+    // Upload foto baru jika dipilih.
+    $fotoBaru = null;
+
+    try {
+        $fotoBaru = uploadFotoUser();
+    } catch (Throwable $e) {
+        redirectUser('edituser', $e->getMessage(), $iduser);
+    }
+
+    // Siapkan password jika diganti.
+    if ($password !== '') {
+        $passwordHash = password_hash($password, PASSWORD_DEFAULT);
+    }
+
+    // UPDATE DATA USER
+    if ($password !== '' && $fotoBaru !== null) {
+
+        $stmt = mysqli_prepare(
+            $koneksi,
+            'UPDATE user
+             SET namauser = ?, username = ?, password = ?,
+                 role = ?, alamat = ?, nohp = ?, foto = ?
+             WHERE iduser = ?'
+        );
+
+        if ($stmt) {
+            mysqli_stmt_bind_param(
+                $stmt,
+                'sssssssi',
+                $namauser,
+                $username,
+                $passwordHash,
+                $role,
+                $alamat,
+                $nohp,
+                $fotoBaru,
+                $iduser
+            );
+        }
+    } elseif ($password !== '') {
+
+        $stmt = mysqli_prepare(
+            $koneksi,
+            'UPDATE user
+             SET namauser = ?, username = ?, password = ?,
+                 role = ?, alamat = ?, nohp = ?
+             WHERE iduser = ?'
+        );
+
+        if ($stmt) {
+            mysqli_stmt_bind_param(
+                $stmt,
+                'ssssssi',
+                $namauser,
+                $username,
+                $passwordHash,
+                $role,
+                $alamat,
+                $nohp,
+                $iduser
+            );
+        }
+    } elseif ($fotoBaru !== null) {
+
+        $stmt = mysqli_prepare(
+            $koneksi,
+            'UPDATE user
+             SET namauser = ?, username = ?, role = ?,
+                 alamat = ?, nohp = ?, foto = ?
+             WHERE iduser = ?'
+        );
+
+        if ($stmt) {
+            mysqli_stmt_bind_param(
+                $stmt,
+                'ssssssi',
+                $namauser,
+                $username,
+                $role,
+                $alamat,
+                $nohp,
+                $fotoBaru,
+                $iduser
+            );
+        }
+    } else {
+
+        $stmt = mysqli_prepare(
+            $koneksi,
+            'UPDATE user
+             SET namauser = ?, username = ?, role = ?,
+                 alamat = ?, nohp = ?
+             WHERE iduser = ?'
+        );
+
+        if ($stmt) {
+            mysqli_stmt_bind_param(
+                $stmt,
+                'sssssi',
+                $namauser,
+                $username,
+                $role,
+                $alamat,
+                $nohp,
+                $iduser
+            );
+        }
+    }
+
+    if (!isset($stmt) || !$stmt) {
+        redirectUser('edituser', 'gagal', $iduser);
+    }
+
+    $berhasil = mysqli_stmt_execute($stmt);
+    mysqli_stmt_close($stmt);
+
+    if ($berhasil) {
+
+        // Perbarui sesi jika Admin mengedit akunnya sendiri.
+        if ((int)($_SESSION['iduser'] ?? 0) === $iduser) {
+            $_SESSION['nama'] = $namauser;
+            $_SESSION['namauser'] = $namauser;
+            $_SESSION['username'] = $username;
+            $_SESSION['role'] = $role;
+            $_SESSION['alamat'] = $alamat;
+            $_SESSION['nohp'] = $nohp;
+
+            if ($fotoBaru !== null) {
+                $_SESSION['foto'] = $fotoBaru;
+            }
+        }
+
+        redirectUser('user', 'berhasil');
+    }
+
+    redirectUser('edituser', 'gagal', $iduser);
 }
-?>
+
+/*
+|--------------------------------------------------------------------------
+| HAPUS USER
+|--------------------------------------------------------------------------
+*/ elseif ($aksi === 'hapus') {
+
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        redirectUser('user', 'aksesditolak');
+    }
+
+    $iduser = (int)($_POST['iduser'] ?? 0);
+    $idLogin = (int)($_SESSION['iduser'] ?? 0);
+
+    if ($iduser <= 0) {
+        redirectUser('user', 'data tidak valid');
+    }
+
+    if ($iduser === $idLogin) {
+        redirectUser('user', 'tidak bisa menghapus akun sendiri');
+    }
+
+    $stmt = mysqli_prepare(
+        $koneksi,
+        'DELETE FROM user WHERE iduser = ?'
+    );
+
+    if (!$stmt) {
+        redirectUser('user', 'gagal');
+    }
+
+    mysqli_stmt_bind_param($stmt, 'i', $iduser);
+
+    $berhasil = mysqli_stmt_execute($stmt);
+    $jumlahDihapus = mysqli_stmt_affected_rows($stmt);
+
+    mysqli_stmt_close($stmt);
+
+    if ($berhasil && $jumlahDihapus > 0) {
+        redirectUser('user', 'berhasilhapus');
+    }
+
+    redirectUser('user', 'gagalhapus');
+} else {
+    redirectUser('user', 'aksitidakdikenal');
+}

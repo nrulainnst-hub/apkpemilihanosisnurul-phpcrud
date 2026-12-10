@@ -1,79 +1,68 @@
 <?php
-// proses/proseslogin.php - Login pakai JSON (Pertemuan 19)
-session_start();
+require_once __DIR__ . '/koneksi.php';
+require_once __DIR__ . '/session.php';
 
-function baca($f){ 
-    return file_exists($f) ? (json_decode(file_get_contents($f), true) ?? []) : []; 
-}
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $username_input = mysqli_real_escape_string($koneksi, trim($_POST['username'] ?? $_POST['nisn'] ?? $_POST['nip'] ?? ''));
+    $password_input = trim($_POST['password'] ?? '');
 
-$fileuser = "../data/datauser.json";
-
-// --- LOGOUT ---
-if(isset($_GET['aksi']) && $_GET['aksi']=='logout'){
-    session_unset();
-    session_destroy();
-    header("Location: ../index.php?halaman=home");
-    exit;
-}
-
-// --- PROSES LOGIN ---
-if(isset($_POST['login'])){
-
-    // 1. VALIDASI isset() & empty() - Materi Pertemuan 11 & 13
-    if(!isset($_POST['username']) || !isset($_POST['password'])){
-        header("Location: ../index.php?halaman=loginuser&error=Field belum diset (isset)");
-        exit;
-    }
-    $username = trim($_POST['username']);
-    $password = trim($_POST['password']);
-
-    if(empty($username) || empty($password)){
-        header("Location: ../index.php?halaman=loginuser&error=Username dan Password wajib diisi (empty)");
-        exit;
+    if (empty($username_input)) {
+        echo "<script>
+            alert('Input tidak boleh kosong!');
+            window.location.href='../index.php?halaman=home';
+        </script>";
+        exit();
     }
 
-    // 2. BACA JSON - Materi Function
-    if(!file_exists($fileuser)){
-        // buat default user jika file belum ada
-        $default = [
-            ['id'=>1,'username'=>'user','password'=>'user123','nama'=>'useristrator','role'=>'user']
-        ];
-        file_put_contents($fileuser, json_encode($default, JSON_PRETTY_PRINT));
-    }
+    // 1. Cek Login Admin / Petugas (Tabel user)
+    $queryUser = mysqli_query($koneksi, "SELECT * FROM user WHERE username = '$username_input'");
+    if ($queryUser && mysqli_num_rows($queryUser) > 0) {
+        $user = mysqli_fetch_assoc($queryUser);
+        if (password_verify($password_input, $user['password']) || $password_input === $user['password']) {
+            $_SESSION['iduser']   = $user['iduser'];
+            $_SESSION['namauser'] = $user['namauser'];
+            $_SESSION['username'] = $user['username'];
+            $_SESSION['role']     = $user['role'];
+            $_SESSION['foto']     = $user['foto'];
 
-    $datauser = baca($fileuser);
-    $loginBerhasil = false;
-    $userData = null;
-
-    // 3. PERULANGAN & PERCABANGAN untuk cek login
-    foreach($datauser as $user){
-        // Cocokkan username & password (plain text untuk pembelajaran Fundamental)
-        if($user['username'] === $username && $user['password'] === $password){
-            $loginBerhasil = true;
-            $userData = $user;
-            break;
+            if ($user['role'] === 'admin') {
+                echo "<script>alert('Login Admin Berhasil!'); window.location.href='../index.php?halaman=dashboardadmin';</script>";
+            } else {
+                echo "<script>alert('Login Petugas Berhasil!'); window.location.href='../index.php?halaman=dashboardpetugas';</script>";
+            }
+            exit();
         }
     }
 
-    // 4. SET SESSION & REDIRECT KE DASHBOARD
-    if($loginBerhasil){
-        $_SESSION['login'] = true;
-        $_SESSION['user_id'] = $userData['id'];
-        $_SESSION['username'] = $userData['username'];
-        $_SESSION['nama'] = $userData['nama'] ?? $userData['username'];
-        $_SESSION['role'] = $userData['role'] ?? 'user';
+    // 2. Cek Login Siswa (Tabel siswa berdasarkan NISN)
+    $querySiswa = mysqli_query($koneksi, "SELECT * FROM siswa WHERE nisn = '$username_input'");
+    if ($querySiswa && mysqli_num_rows($querySiswa) > 0) {
+        $siswa = mysqli_fetch_assoc($querySiswa);
+        $_SESSION['idpemilih']     = $siswa['idsiswa'];
+        $_SESSION['namapelanggan'] = $siswa['namasiswa'];
+        $_SESSION['role_pemilih']  = 'siswa';
 
-        // Masuk ke dashboard setelah login - sesuai ketentuan
-        header("Location: ../index.php?halaman=dashboard");
-        exit;
-    } else {
-        header("Location: ../index.php?halaman=loginuser&error=Username atau Password salah! Cek data/datauser.json");
-        exit;
+        echo "<script>alert('Login Siswa Berhasil!'); window.location.href='../index.php?halaman=dashboardpemilih';</script>";
+        exit();
     }
 
-} else {
-    // jika akses langsung tanpa POST
-    header("Location: ../index.php?halaman=loginuser");
-    exit;
+    // 3. Cek Login Guru (Tabel guru berdasarkan NIP)
+    $queryGuru = mysqli_query($koneksi, "SELECT * FROM guru WHERE nip = '$username_input'");
+    if ($queryGuru && mysqli_num_rows($queryGuru) > 0) {
+        $guru = mysqli_fetch_assoc($queryGuru);
+        $_SESSION['idpemilih']     = $guru['idguru'];
+        $_SESSION['namapelanggan'] = $guru['namaguru'];
+        $_SESSION['role_pemilih']  = 'guru';
+
+        echo "<script>alert('Login Guru Berhasil!'); window.location.href='../index.php?halaman=dashboardpemilih';</script>";
+        exit();
+    }
+
+    // Jika tidak ditemukan di tabel manapun
+    echo "<script>
+        alert('Data akun tidak ditemukan atau kredensial salah!');
+        window.location.href='../index.php?halaman=home';
+    </script>";
+    exit();
 }
 ?>
